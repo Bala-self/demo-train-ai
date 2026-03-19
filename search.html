@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Train Search Results — TN Rail</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: {
+        fontFamily: { poppins: ['Poppins','sans-serif'], nunito: ['Nunito','sans-serif'] }
+      }}
+    }
+  </script>
+  <style>
+    body { font-family: 'Nunito', sans-serif; }
+    h1,h2,h3,.font-poppins { font-family: 'Poppins', sans-serif; }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236366f1'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+      background-size: 16px; padding-right: 34px; appearance: none; -webkit-appearance: none;
+    }
+    @media (max-width: 640px) { main { padding-bottom: 80px; } }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    #trainList > * { animation: fadeInUp 0.4s ease forwards; }
+    #trainList > *:nth-child(1) { animation-delay: 0.05s; }
+    #trainList > *:nth-child(2) { animation-delay: 0.1s; }
+    #trainList > *:nth-child(3) { animation-delay: 0.15s; }
+    #trainList > *:nth-child(4) { animation-delay: 0.2s; }
+    #trainList > *:nth-child(5) { animation-delay: 0.25s; }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-gray-950 transition-colors duration-300">
+
+  <div id="navbarPlaceholder"></div>
+
+  <main class="max-w-3xl mx-auto px-4 py-5">
+
+    <!-- ─── SEARCH SUMMARY BAR ──────────────────────────── -->
+    <div class="bg-gradient-to-r from-indigo-900 to-indigo-800 rounded-2xl p-4 mb-5 shadow-md">
+      <div id="searchSummary"></div>
+    </div>
+
+    <!-- ─── FILTER + SORT BAR ───────────────────────────── -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100
+                dark:border-gray-700 p-4 mb-5 flex flex-wrap gap-3 items-center">
+      <span class="text-sm font-bold text-gray-600 dark:text-gray-300 flex items-center gap-1">
+        🔧 Filter
+      </span>
+
+      <select id="filterClass"
+        class="px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white
+               rounded-xl text-sm focus:outline-none focus:border-indigo-500 cursor-pointer">
+        <option value="">All Classes</option>
+        <option value="SL">Sleeper (SL)</option>
+        <option value="3A">AC 3 Tier (3A)</option>
+        <option value="2A">AC 2 Tier (2A)</option>
+        <option value="1A">First AC (1A)</option>
+        <option value="CC">Chair Car (CC)</option>
+        <option value="EC">Executive (EC)</option>
+        <option value="2S">Second Sitting (2S)</option>
+      </select>
+
+      <select id="sortSelect"
+        class="px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white
+               rounded-xl text-sm focus:outline-none focus:border-indigo-500 cursor-pointer">
+        <option value="departure">Sort: Departure</option>
+        <option value="duration">Sort: Duration</option>
+        <option value="price">Sort: Cheapest</option>
+        <option value="rating">Sort: Rating</option>
+      </select>
+
+      <span id="resultCount" class="ml-auto text-sm text-gray-500 dark:text-gray-400 font-medium"></span>
+    </div>
+
+    <!-- ─── LEGEND ───────────────────────────────────────── -->
+    <div class="flex items-center gap-4 mb-4 text-xs text-gray-500 dark:text-gray-400 px-1">
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> AVL = Available
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> AVL ≤10 = Few seats
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> WL = Waitlist
+      </div>
+    </div>
+
+    <!-- ─── TRAIN LIST ───────────────────────────────────── -->
+    <div id="trainList" class="space-y-4">
+      <!-- Skeleton Loader -->
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700
+                  p-4 space-y-3 animate-pulse">
+        <div class="h-5 bg-gray-200 dark:bg-gray-700 rounded w-2/3"></div>
+        <div class="h-4 bg-gray-100 dark:bg-gray-600 rounded w-1/3"></div>
+        <div class="flex gap-4 mt-3">
+          <div class="h-8 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+          <div class="flex-1 h-2 bg-gray-100 dark:bg-gray-600 rounded self-center"></div>
+          <div class="h-8 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700
+                  p-4 space-y-3 animate-pulse">
+        <div class="h-5 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
+        <div class="h-4 bg-gray-100 dark:bg-gray-600 rounded w-1/4"></div>
+        <div class="flex gap-4 mt-3">
+          <div class="h-8 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+          <div class="flex-1 h-2 bg-gray-100 dark:bg-gray-600 rounded self-center"></div>
+          <div class="h-8 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/booking.js"></script>
+  <script>
+    // Override renderTrainList to also update count
+    const _origRender = renderTrainList;
+    document.addEventListener('DOMContentLoaded', () => {
+      // Short delay so skeleton shows briefly
+      setTimeout(() => {
+        initSearchPage();
+        const countEl = document.getElementById('resultCount');
+        const from = getParam('from'), to = getParam('to');
+        const cls  = document.getElementById('filterClass')?.value || '';
+        let trains = filterTrains(from, to);
+        if (cls) trains = trains.filter(t => t.classes.includes(cls));
+        if (countEl) countEl.textContent = `${trains.length} train(s) found`;
+      }, 400);
+    });
+
+    // Update count on filter change
+    ['filterClass','sortSelect'].forEach(id => {
+      document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById(id)?.addEventListener('change', () => {
+          const from = getParam('from'), to = getParam('to');
+          const cls  = document.getElementById('filterClass')?.value || '';
+          let trains = filterTrains(from, to);
+          if (cls) trains = trains.filter(t => t.classes.includes(cls));
+          const countEl = document.getElementById('resultCount');
+          if (countEl) countEl.textContent = `${trains.length} train(s) found`;
+        });
+      });
+    });
+  </script>
+</body>
+</html>

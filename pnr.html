@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PNR Status — TN Rail</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: {
+        fontFamily: { poppins: ['Poppins','sans-serif'], nunito: ['Nunito','sans-serif'] }
+      }}
+    }
+  </script>
+  <style>
+    body { font-family: 'Nunito', sans-serif; }
+    h1,h2,h3,.font-poppins { font-family: 'Poppins', sans-serif; }
+    @media (max-width: 640px) { main { padding-bottom: 80px; } }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+
+    /* PNR input — monospace, large */
+    #pnrInput {
+      font-family: 'Courier New', monospace;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    #pnrInput:focus { box-shadow: 0 0 0 4px rgba(99,102,241,0.2); }
+
+    /* Result fade in */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    #pnrResult:not(.hidden) { animation: slideUp 0.4s ease forwards; }
+
+    /* Status badge glow */
+    .status-confirmed { box-shadow: 0 0 16px rgba(16,185,129,0.25); }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-gray-950 transition-colors duration-300">
+
+  <div id="navbarPlaceholder"></div>
+
+  <main class="max-w-2xl mx-auto px-4 py-6">
+
+    <!-- ─── HERO HEADER ──────────────────────────────────── -->
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-2xl
+                  flex items-center justify-center text-3xl mx-auto mb-4 shadow-lg shadow-indigo-200
+                  dark:shadow-indigo-900/40">
+        📋
+      </div>
+      <h1 class="font-poppins text-2xl font-bold text-gray-900 dark:text-white mb-2">
+        PNR Status
+      </h1>
+      <p class="text-gray-500 dark:text-gray-400 text-sm">
+        பயண நிலையை சரிபாருங்கள் — Check your booking status instantly
+      </p>
+    </div>
+
+    <!-- ─── PNR INPUT CARD ───────────────────────────────── -->
+    <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-xl shadow-indigo-900/10
+                dark:shadow-black/40 border border-gray-100 dark:border-gray-700 p-6 mb-6">
+
+      <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-3">
+        Enter PNR Number
+      </label>
+
+      <div class="flex gap-3">
+        <div class="flex-1 relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-mono
+                       pointer-events-none">TN</span>
+          <input type="text" id="pnrInput"
+            placeholder="48271635"
+            maxlength="12"
+            class="w-full pl-10 pr-4 py-4 border-2 border-gray-200 dark:border-gray-600
+                   dark:bg-gray-700 dark:text-white rounded-2xl text-base
+                   focus:outline-none focus:border-indigo-500 transition-colors"
+            onkeydown="if(event.key==='Enter') checkPNRStatus()">
+        </div>
+        <button onclick="checkPNRStatus()"
+          class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-indigo-700
+                 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold rounded-2xl
+                 shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40
+                 transition-all duration-200 hover:scale-105 active:scale-95
+                 whitespace-nowrap flex items-center gap-2">
+          🔍 Check
+        </button>
+      </div>
+
+      <!-- Demo PNR hints -->
+      <div class="mt-4 flex flex-wrap gap-2">
+        <span class="text-xs text-gray-400 dark:text-gray-500 self-center">Try demo:</span>
+        <button onclick="fillPNR('TN48271635')"
+          class="px-3 py-1.5 text-xs bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600
+                 dark:text-indigo-400 rounded-xl border border-indigo-200 dark:border-indigo-700
+                 font-mono font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">
+          TN48271635
+        </button>
+        <button onclick="fillPNR('TN93741822')"
+          class="px-3 py-1.5 text-xs bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600
+                 dark:text-indigo-400 rounded-xl border border-indigo-200 dark:border-indigo-700
+                 font-mono font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">
+          TN93741822
+        </button>
+      </div>
+    </div>
+
+    <!-- ─── PNR RESULT ───────────────────────────────────── -->
+    <div id="pnrResult" class="hidden"></div>
+
+    <!-- ─── RECENT BOOKINGS SHORTCUT ─────────────────────── -->
+    <div id="recentBookingsSection" class="mt-6"></div>
+
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/booking.js"></script>
+  <script>
+    function fillPNR(pnr) {
+      const input = document.getElementById('pnrInput');
+      if (!input) return;
+      // Strip the "TN" prefix since the input already shows "TN"
+      input.value = pnr;
+      input.focus();
+      showToast(`PNR ${pnr} loaded — click Check!`, 'info', 2000);
+    }
+
+    // Show recent bookings as shortcuts
+    function renderRecentBookings() {
+      const section = document.getElementById('recentBookingsSection');
+      if (!section) return;
+      const bookings = getBookings().slice(0, 3);
+      if (bookings.length === 0) return;
+
+      section.innerHTML = `
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100
+                    dark:border-gray-700 overflow-hidden">
+          <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-700">
+            <h3 class="font-bold text-gray-700 dark:text-gray-200 text-sm">Recent Bookings</h3>
+          </div>
+          <div class="divide-y divide-gray-50 dark:divide-gray-700">
+            ${bookings.map(b => `
+              <button onclick="fillAndCheck('${b.pnr}')"
+                class="w-full px-5 py-3 flex items-center gap-3
+                       hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors text-left">
+                <div class="w-8 h-8 bg-indigo-100 dark:bg-indigo-900/50 rounded-lg
+                            flex items-center justify-center text-sm flex-shrink-0">🚂</div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-bold text-gray-800 dark:text-white truncate">${b.trainName}</p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    ${b.fromCity} → ${b.toCity} · ${formatDateShort(b.date)}
+                  </p>
+                </div>
+                <div class="text-right flex-shrink-0">
+                  <p class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">${b.pnr}</p>
+                  <p class="text-xs px-2 py-0.5 rounded-full inline-block mt-0.5
+                             ${b.status === 'CONFIRMED'
+                               ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                               : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}">
+                    ${b.status}
+                  </p>
+                </div>
+              </button>`).join('')}
+          </div>
+          <div class="px-5 py-3 border-t border-gray-100 dark:border-gray-700">
+            <a href="mybookings.html"
+               class="text-sm text-indigo-600 dark:text-indigo-400 font-bold hover:underline">
+              View all bookings →
+            </a>
+          </div>
+        </div>`;
+    }
+
+    function fillAndCheck(pnr) {
+      const input = document.getElementById('pnrInput');
+      if (input) input.value = pnr;
+      checkPNRStatus();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderRecentBookings();
+
+      // Check if PNR was passed via URL param
+      const pnrParam = getParam('pnr');
+      if (pnrParam) {
+        const input = document.getElementById('pnrInput');
+        if (input) input.value = pnrParam;
+        setTimeout(() => checkPNRStatus(), 300);
+      }
+    });
+  </script>
+</body>
+</html>

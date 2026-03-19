@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment — TN Rail</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: {
+        fontFamily: { poppins: ['Poppins','sans-serif'], nunito: ['Nunito','sans-serif'] }
+      }}
+    }
+  </script>
+  <style>
+    body { font-family: 'Nunito', sans-serif; }
+    h1,h2,h3,.font-poppins { font-family: 'Poppins', sans-serif; }
+    @media (max-width: 640px) { main { padding-bottom: 80px; } }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+
+    /* Card number formatting */
+    #cardNumber { letter-spacing: 2px; font-family: 'Courier New', monospace; }
+
+    /* Payment method active */
+    .payment-method-btn { cursor: pointer; transition: all 0.2s; }
+    .payment-method-btn:active { transform: scale(0.97); }
+
+    /* Secure badge pulse */
+    @keyframes securePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+      50%       { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+    }
+    .secure-badge { animation: securePulse 2s infinite; }
+
+    /* Input focus glow */
+    input:focus, select:focus {
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-gray-950 transition-colors duration-300">
+
+  <div id="navbarPlaceholder"></div>
+
+  <main class="max-w-3xl mx-auto px-4 py-5">
+
+    <!-- ─── PROGRESS INDICATOR ──────────────────────────── -->
+    <div class="flex items-center gap-2 mb-6 px-1">
+      <div class="flex flex-col items-center">
+        <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center text-sm font-bold">✓</div>
+        <span class="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-medium">Train</span>
+      </div>
+      <div class="flex-1 h-0.5 bg-emerald-500 rounded"></div>
+      <div class="flex flex-col items-center">
+        <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center text-sm font-bold">✓</div>
+        <span class="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-medium">Seats</span>
+      </div>
+      <div class="flex-1 h-0.5 bg-emerald-500 rounded"></div>
+      <div class="flex flex-col items-center">
+        <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center text-sm font-bold">✓</div>
+        <span class="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-medium">Details</span>
+      </div>
+      <div class="flex-1 h-0.5 bg-indigo-500 rounded"></div>
+      <div class="flex flex-col items-center">
+        <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">4</div>
+        <span class="text-xs text-indigo-600 dark:text-indigo-400 mt-1 font-medium">Payment</span>
+      </div>
+    </div>
+
+    <!-- ─── SECURE HEADER ───────────────────────────────── -->
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="font-poppins text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
+        💳 Complete Payment
+      </h2>
+      <div class="secure-badge flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20
+                  border border-emerald-200 dark:border-emerald-700 rounded-full">
+        <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+        <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">100% Secure</span>
+      </div>
+    </div>
+
+    <!-- ─── BOOKING SUMMARY ─────────────────────────────── -->
+    <div id="paymentSummaryBox"
+      class="bg-gradient-to-br from-indigo-50 to-white dark:from-indigo-950/50 dark:to-gray-800
+             rounded-2xl p-5 shadow-sm border border-indigo-100 dark:border-indigo-800 mb-5">
+    </div>
+
+    <!-- ─── PAYMENT METHODS ─────────────────────────────── -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100
+                dark:border-gray-700 overflow-hidden mb-5">
+      <div class="p-5 border-b border-gray-100 dark:border-gray-700">
+        <h3 class="font-bold text-gray-800 dark:text-white font-poppins flex items-center gap-2">
+          🏦 Select Payment Method
+        </h3>
+      </div>
+
+      <!-- Method Buttons -->
+      <div class="p-4 grid grid-cols-3 gap-3">
+        <!-- UPI -->
+        <button data-method="upi"
+          class="payment-method-btn flex flex-col items-center gap-2 p-4 border-2
+                 border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl">
+          <span class="text-3xl">📱</span>
+          <span class="text-xs font-bold text-gray-700 dark:text-gray-200">UPI</span>
+        </button>
+        <!-- Card -->
+        <button data-method="card"
+          class="payment-method-btn flex flex-col items-center gap-2 p-4 border-2
+                 border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-2xl
+                 hover:border-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20">
+          <span class="text-3xl">💳</span>
+          <span class="text-xs font-bold text-gray-700 dark:text-gray-200">Card</span>
+        </button>
+        <!-- Net Banking -->
+        <button data-method="netbanking"
+          class="payment-method-btn flex flex-col items-center gap-2 p-4 border-2
+                 border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-2xl
+                 hover:border-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20">
+          <span class="text-3xl">🏛️</span>
+          <span class="text-xs font-bold text-gray-700 dark:text-gray-200">Net Banking</span>
+        </button>
+      </div>
+
+      <!-- ─── UPI INPUT ───────────────────────────────── -->
+      <div id="section_upi" class="payment-input-section px-5 pb-5">
+        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-2 uppercase tracking-wide">
+          UPI ID
+        </label>
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">@</span>
+          <input type="text" id="upiInput" placeholder="yourname@upi"
+            class="w-full pl-8 pr-4 py-3.5 border-2 border-gray-200 dark:border-gray-600
+                   dark:bg-gray-700 dark:text-white rounded-xl
+                   focus:outline-none focus:border-indigo-500 transition-colors text-sm">
+        </div>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">Quick select:</span>
+          <button onclick="document.getElementById('upiInput').value='name@gpay'"
+            class="px-3 py-1 text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400
+                   rounded-full border border-blue-200 dark:border-blue-700 hover:bg-blue-100 transition-colors">
+            📱 GPay
+          </button>
+          <button onclick="document.getElementById('upiInput').value='name@paytm'"
+            class="px-3 py-1 text-xs bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400
+                   rounded-full border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-100 transition-colors">
+            💙 Paytm
+          </button>
+          <button onclick="document.getElementById('upiInput').value='name@phonepe'"
+            class="px-3 py-1 text-xs bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400
+                   rounded-full border border-purple-200 dark:border-purple-700 hover:bg-purple-100 transition-colors">
+            📲 PhonePe
+          </button>
+        </div>
+      </div>
+
+      <!-- ─── CARD INPUT ──────────────────────────────── -->
+      <div id="section_card" class="payment-input-section hidden px-5 pb-5 space-y-4">
+        <!-- Card number -->
+        <div>
+          <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">
+            Card Number
+          </label>
+          <div class="relative">
+            <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456"
+              maxlength="19"
+              class="w-full px-4 py-3.5 border-2 border-gray-200 dark:border-gray-600
+                     dark:bg-gray-700 dark:text-white rounded-xl
+                     focus:outline-none focus:border-indigo-500 transition-colors text-sm"
+              oninput="formatCardNumber(this)">
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xl pointer-events-none">💳</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <!-- Expiry -->
+          <div>
+            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">
+              Expiry Date
+            </label>
+            <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5"
+              class="w-full px-4 py-3.5 border-2 border-gray-200 dark:border-gray-600
+                     dark:bg-gray-700 dark:text-white rounded-xl
+                     focus:outline-none focus:border-indigo-500 transition-colors text-sm"
+              oninput="formatExpiry(this)">
+          </div>
+          <!-- CVV -->
+          <div>
+            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">
+              CVV
+            </label>
+            <input type="password" id="cardCVV" placeholder="•••" maxlength="4"
+              class="w-full px-4 py-3.5 border-2 border-gray-200 dark:border-gray-600
+                     dark:bg-gray-700 dark:text-white rounded-xl
+                     focus:outline-none focus:border-indigo-500 transition-colors text-sm">
+          </div>
+        </div>
+        <!-- Card Holder Name -->
+        <div>
+          <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">
+            Cardholder Name
+          </label>
+          <input type="text" id="cardName" placeholder="Name as on card"
+            class="w-full px-4 py-3.5 border-2 border-gray-200 dark:border-gray-600
+                   dark:bg-gray-700 dark:text-white rounded-xl
+                   focus:outline-none focus:border-indigo-500 transition-colors text-sm">
+        </div>
+      </div>
+
+      <!-- ─── NET BANKING ─────────────────────────────── -->
+      <div id="section_netbanking" class="payment-input-section hidden px-5 pb-5">
+        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-2 uppercase tracking-wide">
+          Select Bank
+        </label>
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+          <button onclick="selectBank(this)" class="bank-btn p-3 border-2 border-gray-200 dark:border-gray-600
+            bg-white dark:bg-gray-700 rounded-xl hover:border-indigo-400 transition-colors text-center">
+            <div class="text-2xl mb-1">🏦</div>
+            <p class="text-xs font-bold text-gray-700 dark:text-gray-200">SBI</p>
+          </button>
+          <button onclick="selectBank(this)" class="bank-btn p-3 border-2 border-gray-200 dark:border-gray-600
+            bg-white dark:bg-gray-700 rounded-xl hover:border-indigo-400 transition-colors text-center">
+            <div class="text-2xl mb-1">🏛️</div>
+            <p class="text-xs font-bold text-gray-700 dark:text-gray-200">HDFC</p>
+          </button>
+          <button onclick="selectBank(this)" class="bank-btn p-3 border-2 border-gray-200 dark:border-gray-600
+            bg-white dark:bg-gray-700 rounded-xl hover:border-indigo-400 transition-colors text-center">
+            <div class="text-2xl mb-1">💼</div>
+            <p class="text-xs font-bold text-gray-700 dark:text-gray-200">ICICI</p>
+          </button>
+          <button onclick="selectBank(this)" class="bank-btn p-3 border-2 border-gray-200 dark:border-gray-600
+            bg-white dark:bg-gray-700 rounded-xl hover:border-indigo-400 transition-colors text-center">
+            <div class="text-2xl mb-1">🪙</div>
+            <p class="text-xs font-bold text-gray-700 dark:text-gray-200">Axis</p>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAY BUTTON ──────────────────────────────────── -->
+    <button id="payBtn" onclick="processPayment()"
+      class="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-600
+             hover:from-emerald-600 hover:to-teal-700 text-white font-bold rounded-2xl
+             shadow-lg shadow-emerald-200 dark:shadow-emerald-900/40
+             transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]
+             flex items-center justify-center gap-2 text-lg mb-4">
+      🔒 Pay Now
+    </button>
+
+    <div class="flex items-center justify-center gap-4 text-xs text-gray-400 dark:text-gray-500">
+      <span class="flex items-center gap-1">🔒 SSL Secured</span>
+      <span>·</span>
+      <span class="flex items-center gap-1">🛡️ PCI DSS Compliant</span>
+      <span>·</span>
+      <span class="flex items-center gap-1">✓ 256-bit Encryption</span>
+    </div>
+
+    <button onclick="history.back()"
+      class="w-full mt-4 py-3 border-2 border-gray-200 dark:border-gray-600
+             text-gray-600 dark:text-gray-300 font-semibold rounded-2xl
+             hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-sm">
+      ← Back to Passenger Details
+    </button>
+
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/booking.js"></script>
+  <script>
+    function formatCardNumber(input) {
+      let v = input.value.replace(/\D/g, '').substring(0, 16);
+      input.value = v.replace(/(.{4})/g, '$1 ').trim();
+    }
+    function formatExpiry(input) {
+      let v = input.value.replace(/\D/g, '').substring(0, 4);
+      if (v.length >= 2) v = v.slice(0,2) + '/' + v.slice(2);
+      input.value = v;
+    }
+    function selectBank(btn) {
+      document.querySelectorAll('.bank-btn').forEach(b => {
+        b.classList.remove('border-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-900/30');
+        b.classList.add('border-gray-200', 'dark:border-gray-600');
+      });
+      btn.classList.add('border-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-900/30');
+      btn.classList.remove('border-gray-200');
+
+      // Update pay button
+      const payBtn = document.getElementById('payBtn');
+      const current = getCurrentBooking();
+      if (payBtn && current) {
+        payBtn.innerHTML = `🔒 Pay ₹${current.totalFare?.toLocaleString('en-IN')} via Net Banking`;
+      }
+    }
+
+    // Update pay button text once booking loads
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        const current = getCurrentBooking();
+        if (current) {
+          const payBtn = document.getElementById('payBtn');
+          if (payBtn) payBtn.innerHTML = `🔒 Pay ₹${current.totalFare?.toLocaleString('en-IN')}`;
+        }
+      }, 300);
+    });
+  </script>
+</body>
+</html>

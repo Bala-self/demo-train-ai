@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TN Rail — Tamil Nadu Train Booking</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: {
+        fontFamily: { poppins: ['Poppins','sans-serif'], nunito: ['Nunito','sans-serif'] }
+      }}
+    }
+  </script>
+  <style>
+    body { font-family: 'Nunito', sans-serif; }
+    h1,h2,h3,.font-poppins { font-family: 'Poppins', sans-serif; }
+
+    /* Train animation */
+    @keyframes trainSlide {
+      0%   { transform: translateX(-200px); opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 1; }
+      100% { transform: translateX(calc(100vw + 200px)); opacity: 0; }
+    }
+    .train-anim { animation: trainSlide 8s linear infinite; position: absolute; }
+
+    /* Track lines */
+    @keyframes trackMove {
+      0%   { background-position: 0 0; }
+      100% { background-position: -100px 0; }
+    }
+    .track-line {
+      background: repeating-linear-gradient(90deg, #a5b4fc 0 40px, transparent 40px 80px);
+      animation: trackMove 1s linear infinite;
+    }
+
+    /* Fade in up */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in-up { animation: fadeInUp 0.6s ease forwards; }
+    .delay-1    { animation-delay: 0.1s; opacity: 0; }
+    .delay-2    { animation-delay: 0.25s; opacity: 0; }
+    .delay-3    { animation-delay: 0.4s; opacity: 0; }
+    .delay-4    { animation-delay: 0.55s; opacity: 0; }
+
+    /* Swap button spin */
+    #swapStations { transition: transform 0.3s ease; }
+
+    /* Custom select arrow */
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236366f1'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 18px;
+      padding-right: 40px !important;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    /* Glassmorphism card */
+    .glass-card {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .dark .glass-card {
+      background: rgba(17,24,39,0.95);
+    }
+
+    /* Scroll padding for mobile bottom nav */
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    @media (max-width: 640px) { main { padding-bottom: 72px; } }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-gray-950 transition-colors duration-300">
+
+  <!-- Navbar Placeholder -->
+  <div id="navbarPlaceholder"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl p-8 flex flex-col items-center gap-4 shadow-2xl">
+      <div class="relative">
+        <div class="w-16 h-16 rounded-full border-4 border-indigo-100 dark:border-indigo-900"></div>
+        <div class="absolute inset-0 w-16 h-16 rounded-full border-4 border-t-indigo-600 animate-spin"></div>
+        <span class="absolute inset-0 flex items-center justify-center text-xl">🚂</span>
+      </div>
+      <p id="loadingMsg" class="font-semibold text-gray-700 dark:text-gray-200">Searching trains...</p>
+    </div>
+  </div>
+
+  <main>
+    <!-- ─── HERO SECTION ─────────────────────────────────── -->
+    <section class="relative bg-gradient-to-br from-indigo-950 via-indigo-900 to-indigo-800
+                    min-h-[420px] overflow-hidden">
+      <!-- Background decorations -->
+      <div class="absolute inset-0 opacity-10">
+        <div class="absolute top-10 right-10 w-64 h-64 rounded-full bg-amber-400 blur-3xl"></div>
+        <div class="absolute bottom-5 left-10 w-48 h-48 rounded-full bg-indigo-400 blur-3xl"></div>
+      </div>
+
+      <!-- Animated Train Track -->
+      <div class="absolute bottom-20 left-0 right-0 h-1 overflow-hidden opacity-30">
+        <div class="track-line h-full w-full"></div>
+      </div>
+      <div class="absolute bottom-[76px] left-0 right-0 h-px overflow-hidden opacity-20">
+        <div class="track-line h-full w-full"></div>
+      </div>
+      <!-- Train -->
+      <div class="absolute bottom-14 left-0 train-anim text-4xl leading-none select-none" aria-hidden>
+        🚂💨
+      </div>
+
+      <div class="relative max-w-5xl mx-auto px-4 pt-10 pb-28">
+        <!-- Title -->
+        <div class="text-center mb-8 fade-in-up delay-1">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-400/20 border border-amber-400/30
+                      rounded-full text-amber-300 text-sm font-semibold mb-4">
+            🚆 Tamil Nadu's #1 Train Booking Platform
+          </div>
+          <h1 class="font-poppins text-4xl sm:text-5xl font-extrabold text-white leading-tight mb-3">
+            Book Trains Across<br>
+            <span class="text-amber-400">Tamil Nadu</span>
+          </h1>
+          <p class="text-indigo-200 text-sm sm:text-base max-w-md mx-auto">
+            தமிழ்நாடு முழுவதும் ரயில் பயணம் — Fast, Easy, Reliable
+          </p>
+        </div>
+
+        <!-- Stats -->
+        <div class="flex justify-center gap-8 sm:gap-12 mb-8 fade-in-up delay-2">
+          <div class="text-center">
+            <p class="text-2xl font-bold text-amber-400 font-poppins">14+</p>
+            <p class="text-indigo-300 text-xs">Trains</p>
+          </div>
+          <div class="text-center">
+            <p class="text-2xl font-bold text-amber-400 font-poppins">12</p>
+            <p class="text-indigo-300 text-xs">Stations</p>
+          </div>
+          <div class="text-center">
+            <p class="text-2xl font-bold text-amber-400 font-poppins">1L+</p>
+            <p class="text-indigo-300 text-xs">Bookings</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── SEARCH FORM (Overlaps Hero) ───────────────────── -->
+    <section class="max-w-3xl mx-auto px-4 -mt-20 relative z-10 fade-in-up delay-3">
+      <div class="glass-card rounded-3xl shadow-2xl shadow-indigo-900/20 p-6 dark:shadow-black/40">
+        <h2 class="font-poppins text-lg font-bold text-gray-800 dark:text-white mb-5 flex items-center gap-2">
+          <span class="text-2xl">🔍</span> Search Trains
+        </h2>
+
+        <!-- From / Swap / To -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-4">
+          <!-- From -->
+          <div class="flex-1">
+            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">
+              From · புறப்படும் இடம்
+            </label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-lg pointer-events-none">🏠</span>
+              <select id="fromStation"
+                class="w-full pl-9 pr-10 py-3.5 rounded-xl border-2 border-gray-200 dark:border-gray-600
+                       bg-white dark:bg-gray-800 text-gray-800 dark:text-white
+                       focus:outline-none focus:border-indigo-500 transition-colors
+                       text-sm font-medium cursor-pointer">
+                <option value="">Select departure station</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Swap Button -->
+          <div class="flex justify-center sm:mt-5">
+            <button id="swapStations"
+              class="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-900/50 border-2 border-indigo-200
+                     dark:border-indigo-700 flex items-center justify-center text-indigo-600
+                     dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-colors
+                     text-xl shadow-sm flex-shrink-0"
+              title="Swap stations">
+              ⇄
+            </button>
+          </div>
+
+          <!-- To -->
+          <div class="flex-1">
+            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">
+              To · சேரும் இடம்
+            </label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-lg pointer-events-none">📍</span>
+              <select id="toStation"
+                class="w-full pl-9 pr-10 py-3.5 rounded-xl border-2 border-gray-200 dark:border-gray-600
+                       bg-white dark:bg-gray-800 text-gray-800 dark:text-white
+                       focus:outline-none focus:border-indigo-500 transition-colors
+                       text-sm font-medium cursor-pointer">
+                <option value="">Select arrival station</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Date + Class + Button -->
+        <div class="flex flex-col sm:flex-row gap-3">
+          <!-- Date -->
+          <div class="flex-1">
+            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">
+              Date · பயண தேதி
+            </label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-lg pointer-events-none">📅</span>
+              <input type="date" id="travelDate"
+                class="w-full pl-9 py-3.5 rounded-xl border-2 border-gray-200 dark:border-gray-600
+                       bg-white dark:bg-gray-800 text-gray-800 dark:text-white
+                       focus:outline-none focus:border-indigo-500 transition-colors
+                       text-sm font-medium cursor-pointer">
+            </div>
+          </div>
+
+          <!-- Search Button -->
+          <div class="sm:mt-5">
+            <button onclick="searchTrains()"
+              class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-amber-500 to-orange-500
+                     hover:from-amber-600 hover:to-orange-600 text-white font-bold rounded-xl
+                     shadow-lg shadow-amber-200 dark:shadow-amber-900/40
+                     transition-all duration-200 hover:scale-105 active:scale-95
+                     flex items-center justify-center gap-2 text-base">
+              <span>🔍</span> Search Trains
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── POPULAR ROUTES ─────────────────────────────────── -->
+    <section class="max-w-5xl mx-auto px-4 mt-10 fade-in-up delay-4">
+      <h2 class="font-poppins text-xl font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+        🔥 <span>Popular Routes</span>
+        <span class="text-sm font-normal text-gray-400 dark:text-gray-500 ml-1">· பிரபலமான பாதைகள்</span>
+      </h2>
+      <div id="popularRoutes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- ─── FEATURES ──────────────────────────────────────── -->
+    <section class="max-w-5xl mx-auto px-4 mt-12">
+      <h2 class="font-poppins text-xl font-bold text-gray-800 dark:text-white mb-6 text-center">
+        Why Choose TN Rail?
+      </h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl p-4 text-center shadow-sm border border-gray-100
+                    dark:border-gray-700 hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+          <div class="text-3xl mb-2">⚡</div>
+          <p class="font-bold text-gray-800 dark:text-white text-sm">Instant Booking</span>
+          <p class="text-gray-500 dark:text-gray-400 text-xs mt-1">Confirm in seconds</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl p-4 text-center shadow-sm border border-gray-100
+                    dark:border-gray-700 hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+          <div class="text-3xl mb-2">🔒</div>
+          <p class="font-bold text-gray-800 dark:text-white text-sm">Secure Payment</p>
+          <p class="text-gray-500 dark:text-gray-400 text-xs mt-1">100% safe & encrypted</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl p-4 text-center shadow-sm border border-gray-100
+                    dark:border-gray-700 hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+          <div class="text-3xl mb-2">🎫</div>
+          <p class="font-bold text-gray-800 dark:text-white text-sm">E-Tickets</p>
+          <p class="text-gray-500 dark:text-gray-400 text-xs mt-1">Download instantly</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl p-4 text-center shadow-sm border border-gray-100
+                    dark:border-gray-700 hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+          <div class="text-3xl mb-2">📱</div>
+          <p class="font-bold text-gray-800 dark:text-white text-sm">PNR Tracking</p>
+          <p class="text-gray-500 dark:text-gray-400 text-xs mt-1">Real-time status</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── QUICK PNR ─────────────────────────────────────── -->
+    <section class="max-w-5xl mx-auto px-4 mt-10 mb-12">
+      <div class="bg-gradient-to-r from-indigo-900 to-indigo-800 rounded-3xl p-6 flex flex-col sm:flex-row
+                  items-center justify-between gap-5">
+        <div>
+          <h3 class="font-poppins font-bold text-white text-lg">Check PNR Status</h3>
+          <p class="text-indigo-200 text-sm mt-1">Enter your PNR to check booking status instantly</p>
+          <p class="text-amber-400 text-xs mt-1 font-medium">
+            Try demo: TN48271635 or TN93741822
+          </p>
+        </div>
+        <a href="pnr.html"
+           class="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-white font-bold rounded-xl
+                  transition-colors flex items-center gap-2 whitespace-nowrap shadow-lg shadow-amber-900/40">
+          📋 Check PNR Status
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ─── FOOTER ───────────────────────────────────────── -->
+  <footer class="bg-indigo-950 text-indigo-300 text-center py-6 text-sm">
+    <p>🚂 <span class="font-poppins font-bold text-amber-400">TN Rail</span> — Tamil Nadu Train Booking System</p>
+    <p class="text-xs mt-1 text-indigo-500">Demo project. Not affiliated with Indian Railways or IRCTC.</p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/booking.js"></script>
+</body>
+</html>
